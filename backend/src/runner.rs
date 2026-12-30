@@ -91,6 +91,18 @@ pub async fn queue(
 
     let work_dir = runs_root.join(run_id.to_string());
     tokio::fs::create_dir_all(&work_dir).await?;
+    // Tool containers run as their own uid with `--cap-drop ALL`, so the
+    // container process has no CAP_DAC_OVERRIDE and cannot write into a
+    // directory owned by the rudrax service account under its default 0755
+    // mode — nuclei fails with "open /out/nuclei.jsonl: permission denied".
+    // Make just this per-run leaf group/other-writable so the bind-mounted
+    // /out is writable regardless of the container uid. The parent runs/ and
+    // the data dir stay 0700/rudrax, so nothing here is reachable by other
+    // host users: 0700 on the parent blocks traversal into this leaf.
+    {
+        use std::os::unix::fs::PermissionsExt;
+        tokio::fs::set_permissions(&work_dir, std::fs::Permissions::from_mode(0o0777)).await?;
+    }
 
     // Materialise the API document for tools that need one on disk.
     let spec_file = match collection_id {

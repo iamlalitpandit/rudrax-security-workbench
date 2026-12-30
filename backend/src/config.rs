@@ -44,6 +44,11 @@ pub struct ToolPaths {
     pub zap_api_url: String,
     pub caido_url: String,
     pub nuclei_image: String,
+    /// Host directory holding the nuclei-templates checkout. It is bind-mounted
+    /// read-only into each run; the image ships without templates and runs with
+    /// `-disable-update-check`, so without this a scan fails with "no templates
+    /// provided for scan". Populate it once with `-update-templates`.
+    pub nuclei_templates_dir: PathBuf,
     pub schemathesis_image: String,
     pub interactsh_image: String,
 }
@@ -61,6 +66,10 @@ impl ToolPaths {
             zap_api_url: env_string("RUDRAX_ZAP_API_URL", "http://127.0.0.1:8090"),
             caido_url: env_string("RUDRAX_CAIDO_URL", "http://127.0.0.1:8082"),
             nuclei_image: env_string("RUDRAX_NUCLEI_IMAGE", "projectdiscovery/nuclei:latest"),
+            nuclei_templates_dir: env_path(
+                "RUDRAX_NUCLEI_TEMPLATES_DIR",
+                "/var/lib/rudrax/nuclei-templates",
+            ),
             schemathesis_image: env_string(
                 "RUDRAX_SCHEMATHESIS_IMAGE",
                 "ghcr.io/schemathesis/schemathesis:stable",

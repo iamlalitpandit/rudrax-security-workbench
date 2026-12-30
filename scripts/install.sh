@@ -55,6 +55,35 @@ fi
 install -m 0755 -o root -g root "$BIN_SRC" "$PREFIX/bin/rudrax"
 "$PREFIX/bin/rudrax" --version 2>/dev/null || true
 
+say "nuclei templates"
+# The nuclei image ships with no templates and the backend runs it with
+# -disable-update-check, so a scan fails with "no templates provided" unless a
+# checkout is present on the host and bind-mounted read-only into each run.
+# Populate it once here; re-running only pulls deltas, so this is cheap on
+# upgrade. Skipped when docker or the image is unavailable — the panel still
+# runs, that one workspace just reports templates missing.
+TEMPLATES_DIR="$DATA_DIR/nuclei-templates"
+NUCLEI_IMAGE="${RUDRAX_NUCLEI_IMAGE:-projectdiscovery/nuclei:latest}"
+install -d -m 0755 -o "$SERVICE_USER" -g "$SERVICE_USER" "$TEMPLATES_DIR"
+if command -v docker >/dev/null 2>&1 && docker image inspect "$NUCLEI_IMAGE" >/dev/null 2>&1; then
+  if [ -d "$TEMPLATES_DIR/http" ]; then
+    echo "templates already present; refreshing"
+  else
+    echo "downloading nuclei-templates (one-time, ~15k files)"
+  fi
+  # No --cap-drop here: this one-off container must write the mount. Network is
+  # required to reach the templates release.
+  docker run --rm -v "$TEMPLATES_DIR:/templates" "$NUCLEI_IMAGE" \
+    -update-templates -update-template-dir /templates >/dev/null 2>&1 \
+    && echo "templates ready at $TEMPLATES_DIR" \
+    || echo "template update failed; run it by hand (see deploy/rudrax.env.example)"
+  chown -R "$SERVICE_USER:$SERVICE_USER" "$TEMPLATES_DIR"
+  chmod -R a+rX "$TEMPLATES_DIR"
+else
+  echo "docker or image $NUCLEI_IMAGE unavailable; skipping — nuclei runs will"
+  echo "report templates missing until you populate $TEMPLATES_DIR"
+fi
+
 say "configuration"
 if [ -f "$CONF_DIR/rudrax.env" ]; then
   echo "keeping the existing $CONF_DIR/rudrax.env"

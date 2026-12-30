@@ -129,6 +129,28 @@ impl ToolAdapter for NucleiAdapter {
             .to_str()
             .ok_or_else(|| AppError::Internal("run directory is not valid UTF-8".into()))?;
 
+        // The nuclei image ships with no templates and the run uses
+        // `-disable-update-check`, so templates must come from a host checkout
+        // bind-mounted read-only. Without them nuclei exits with "no templates
+        // provided for scan". Populate the directory once with:
+        //   docker run --rm -v <dir>:/templates projectdiscovery/nuclei:latest \
+        //     -update-templates -update-template-dir /templates
+        let templates = &cfg.tools.nuclei_templates_dir;
+        if !templates.join("TEMPLATES-STATS.json").exists()
+            && !templates.join("http").is_dir()
+        {
+            return Err(AppError::BadRequest(format!(
+                "Nuclei templates are not installed at {}. Populate them once with \
+                 `docker run --rm -v {0}:/templates {} -update-templates \
+                 -update-template-dir /templates`.",
+                templates.display(),
+                cfg.tools.nuclei_image,
+            )));
+        }
+        let templates = templates
+            .to_str()
+            .ok_or_else(|| AppError::Internal("templates directory is not valid UTF-8".into()))?;
+
         let mut argv: Vec<String> = vec!["run".into()];
         argv.extend(hardening_flags(cfg));
         argv.extend([
@@ -136,6 +158,10 @@ impl ToolAdapter for NucleiAdapter {
             container_name_for(req.run_id),
             "-v".into(),
             format!("{work}:/out"),
+            // Templates are read-only: a scan never needs to write them, and a
+            // malicious target can never reach them to tamper with later runs.
+            "-v".into(),
+            format!("{templates}:/templates:ro"),
             cfg.tools.nuclei_image.clone(),
         ]);
         argv.extend([
@@ -144,6 +170,11 @@ impl ToolAdapter for NucleiAdapter {
             "-jsonl".into(),
             "-output".into(),
             "/out/nuclei.jsonl".into(),
+            // Scan the read-only templates mount. The profile narrows this with
+            // its own -tags / -severity below; -t only tells nuclei where the
+            // checkout is, since the image has none and updates are disabled.
+            "-t".into(),
+            "/templates".into(),
             "-no-interactsh".into(), // OAST is off unless the OAST workspace enables it
             "-disable-update-check".into(),
             "-silent".into(),
@@ -186,7 +217,14 @@ mod tests {
     use super::*;
 
     fn plan_for(target: &str, profile: &str) -> AppResult<RunPlan> {
-        let cfg = Config::from_env();
+        let mut cfg = Config::from_env();
+        // The adapter now refuses to plan a run unless a templates checkout is
+        // present. Point it at a throwaway directory with the marker the check
+        // looks for, so the test does not depend on the host's real checkout
+        // (which lives under a 0700 dir the test user cannot read).
+        let tmp = std::env::temp_dir().join(format!("rudrax-tpl-test-{}", std::process::id()));
+        std::fs::create_dir_all(tmp.join("http")).unwrap();
+        cfg.tools.nuclei_templates_dir = tmp;
         let dir = std::path::PathBuf::from("/var/lib/rudrax/runs/1");
         NucleiAdapter.validate(
             &cfg,
