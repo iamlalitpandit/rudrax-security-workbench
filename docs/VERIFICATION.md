@@ -14,6 +14,13 @@ Instance under test: debug binary, fresh SQLite database, bound to
 | `svelte-check` (frontend types) | 0 errors, 23 warnings | pass |
 | `scripts/smoke.py` (core flow) | 52 assertions | pass |
 | `scripts/smoke_mfa.py` (MFA, roles, event stream) | 36 assertions | pass |
+| `scripts/build.sh` (full pipeline) | end to end | pass |
+
+`scripts/build.sh` was executed start to finish: toolchain check, frontend
+build, `svelte-check`, 85 backend tests, release link, embedded-asset
+verification and a `--version` smoke of the linked binary. Its embed guard was
+also checked against a negative control (a nonexistent asset name must fail it),
+so a passing guard means the assets really are in the binary.
 
 The 23 frontend warnings are Svelte 5 deprecation notices (`class:` directives
 and `{@const}` in runes mode) plus two a11y notes on the split-pane handle.
@@ -84,6 +91,15 @@ Found by execution, not by reading:
 6. `rudrax --version` would have started the server and blocked, because
    arguments were ignored entirely. The installer calls it, so it now parses
    `--version` / `--help` before any startup work.
+7. `scripts/build.sh` failed at the first step with "cargo not found": rustup
+   puts cargo on PATH from a login shell profile only, and a build script gets
+   a non-interactive shell. It now sources `~/.cargo/env` when needed.
+8. The same script's embedded-frontend check was decorative. It grepped the
+   stripped binary for a crate name that is never present, printed
+   `embedded frontend: 0` on a perfectly good build, and `grep -c` returning 1
+   also triggered the `|| echo unknown` fallback, so it printed both. It now
+   greps for the hashed asset filenames vite just emitted and exits non-zero
+   when they are absent.
 
 A schema-versus-SQL sweep across all 17 tables was run after (1) and (2) to
 confirm no other INSERT, UPDATE or single-table SELECT references a column that

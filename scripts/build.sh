@@ -12,7 +12,14 @@ cd "$ROOT"
 say() { printf '\n== %s ==\n' "$1"; }
 
 say "checking the toolchain"
-command -v cargo >/dev/null || { echo "cargo not found; install Rust"; exit 1; }
+# rustup installs into ~/.cargo/bin, which only lands on PATH from a login
+# shell profile. Build scripts and CI runners get a non-interactive shell, so
+# source the env file when cargo is not already visible.
+if ! command -v cargo >/dev/null && [ -f "$HOME/.cargo/env" ]; then
+  # shellcheck disable=SC1091
+  . "$HOME/.cargo/env"
+fi
+command -v cargo >/dev/null || { echo "cargo not found; install Rust (https://rustup.rs)"; exit 1; }
 command -v npm   >/dev/null || { echo "npm not found; install Node 22 or newer"; exit 1; }
 printf 'rust: %s\nnode: %s\n' "$(cargo --version)" "$(node --version)"
 
@@ -42,8 +49,26 @@ say "building the release binary"
 cargo build --release
 
 BIN="$ROOT/backend/target/release/rudrax"
+
+say "verifying the embedded frontend"
+# The release profile strips symbols, so searching for a crate name finds
+# nothing even on a correct build. rust-embed stores the asset *paths*, so the
+# hashed filenames vite just produced are the honest marker: if the binary does
+# not contain them, it was linked against stale or absent assets.
+ASSET_JS="$(basename "$(ls "$ROOT/frontend/dist/assets/"index-*.js | head -1)")"
+if grep -q -a "$ASSET_JS" "$BIN" && grep -q -a 'id="app"' "$BIN"; then
+  echo "ok: $ASSET_JS and the SPA shell are embedded"
+else
+  echo "FAILED: $ASSET_JS is not present in the binary"
+  echo "The binary would serve the API with no UI. Check rust-embed's path in"
+  echo "backend/src/static_assets.rs against frontend/dist."
+  exit 1
+fi
+
+# Confirm the binary runs at all before claiming success. --version is handled
+# before any startup work, so this cannot leave a server listening.
+"$BIN" --version || { echo "FAILED: the binary does not execute"; exit 1; }
+
 say "done"
 ls -lh "$BIN"
-printf 'embedded frontend: %s\n' \
-  "$(strings "$BIN" 2>/dev/null | grep -c 'rudrax-frontend' || echo 'unknown')"
 printf '\nRun it with:\n  RUDRAX_DATA_DIR=./data RUDRAX_SECRETS_DIR=./secrets %s\n' "$BIN"
