@@ -16,6 +16,18 @@ ExecStart=/opt/rudrax/bin/rudrax
 EnvironmentFile=/etc/rudrax/rudrax.env
 WorkingDirectory=/opt/rudrax
 
+# The docker CLI writes a config under $HOME/.docker; with ProtectHome on and a
+# nologin service account there is no writable home, which surfaces as
+# "config.json: permission denied" in every docker probe (it leaks into the
+# ZAP version string). Point it at the service's own data dir instead.
+Environment=DOCKER_CONFIG=/var/lib/rudrax/.docker
+
+# ProtectHome=true masks all of /home, so the Burp launcher under the operator's
+# home is invisible and the Burp workspace reports "not installed". Expose only
+# that one directory, read-only. Everything else under /home stays masked.
+# RUDRAX_BURP_BIN must point inside this path.
+BindReadOnlyPaths=/home/lalit/BurpSuite
+
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s
@@ -28,7 +40,11 @@ NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
 ProtectSystem=strict
-ProtectHome=true
+# tmpfs, not true: `true` masks /home with a mode-000 inode that a later
+# BindReadOnlyPaths cannot layer onto, so the Burp launcher stays invisible and
+# the workspace reports "not installed". tmpfs gives an empty /home over which
+# the single BurpSuite bind-mount below is the only thing that appears.
+ProtectHome=tmpfs
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectKernelLogs=true
