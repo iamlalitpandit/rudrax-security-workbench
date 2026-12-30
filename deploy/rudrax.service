@@ -1,0 +1,63 @@
+[Unit]
+Description=RudraX Security Workbench
+Documentation=file:/opt/rudrax/README.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rudrax
+Group=rudrax
+# Docker-backed runs need the docker socket group; drop this if no managed
+# tool runs are used.
+SupplementaryGroups=docker
+
+ExecStart=/opt/rudrax/bin/rudrax
+EnvironmentFile=/etc/rudrax/rudrax.env
+WorkingDirectory=/opt/rudrax
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+# The binary stops in-flight tool containers on SIGTERM, so give it room.
+KillSignal=SIGTERM
+
+# --- hardening -------------------------------------------------------------
+# The service only ever writes to its data and secrets directories.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RemoveIPC=true
+# AF_UNIX is required for the docker socket; AF_NETLINK for DNS on some hosts.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+
+ReadWritePaths=/var/lib/rudrax /etc/rudrax/secrets
+# Needed only when managed runs are used.
+ReadWritePaths=-/var/run/docker.sock
+
+# --- resource limits on a 2 OCPU / 12 GB VM --------------------------------
+# The workbench itself is small; tool containers carry their own limits.
+MemoryMax=1536M
+MemoryHigh=1024M
+CPUQuota=150%
+TasksMax=256
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

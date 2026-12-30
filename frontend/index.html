@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>RudraX Security Workbench</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111113'/%3E%3Cpath d='M9 23V9h7.4c2.8 0 4.6 1.6 4.6 4.1 0 1.9-1 3.2-2.7 3.8L23 23h-3.3l-3.3-5.4h-2.6V23H9zm4.8-7.9h2.2c1.2 0 2-.6 2-1.8s-.8-1.8-2-1.8h-2.2v3.6z' fill='%23D4F75B'/%3E%3C/svg%3E" />
+    <script>
+      // Applied before first paint so the shell never flashes the wrong theme.
+      try {
+        const saved = localStorage.getItem('rudrax.theme');
+        const theme = saved === 'light' || saved === 'dark'
+          ? saved
+          : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = theme;
+      } catch (_) { /* private mode: keep the default */ }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <div style="padding:2rem;font:14px system-ui;color:#F4F4F5;background:#111113">
+        RudraX requires JavaScript. The API remains available at /api for scripted use.
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
