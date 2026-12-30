@@ -1,8 +1,22 @@
 # RudraX Security Workbench
 
-A self-hosted API security testing workbench. One Rust binary carries the
-backend, the embedded frontend and its own schema; SQLite holds the data. It is
-built to run on a small VM (2 OCPU / 12 GB) behind nginx.
+A self-hosted, authorization-gated lab for API and web security testing. It
+carries your tools — Burp Suite, OWASP ZAP, Caido, Nuclei, Schemathesis, OAST —
+behind one authenticated session, records who authorized the engagement, and
+keeps the evidence.
+
+Status: the backend, frontend, scope engine and the tool integrations listed
+below are built and tested. The broader "pluggable sandboxed lab" direction
+(user-installable tool modules, stronger per-tool isolation) is planned, not
+built — see [ROADMAP.md](ROADMAP.md) for exactly where that line sits.
+
+> **Test only what you are authorized to test.** RudraX records an
+> authorization reference and enforces scope on its own operations; it cannot
+> make an unauthorized engagement lawful. See [SECURITY.md](SECURITY.md).
+
+One Rust binary carries the backend, the embedded frontend and its own schema;
+SQLite holds the data. It is built to run on a small VM (2 OCPU / 12 GB) behind
+nginx.
 
 RudraX is a **workbench**, not a scanner. It records who authorized an
 engagement and against what, enforces that record on every operation it
@@ -85,7 +99,7 @@ most:
 
 | Variable | Default | Why it matters |
 | --- | --- | --- |
-| `RUDRAX_PUBLIC_BASE` | `https://cybernexus.lalitpandit.online` | Builds report links and TOTP enrolment URIs; a wrong value labels the wrong origin in authenticator apps |
+| `RUDRAX_PUBLIC_BASE` | `https://rudrax.example.com` | Builds report links and TOTP enrolment URIs; a wrong value labels the wrong origin in authenticator apps |
 | `RUDRAX_SECURE_COOKIES` | `true` | Over plain HTTP the browser drops the session cookie; only disable for a local test |
 | `RUDRAX_SECRETS_DIR` | `/etc/rudrax/secrets` | Kept outside the data directory so routine backups do not copy the key protecting their contents |
 | `RUDRAX_MAX_CONCURRENT_RUNS` | `1` | A scanner competing with the panel on 2 OCPUs makes both slow |
@@ -130,3 +144,38 @@ cd backend && cargo test --bin rudrax     # 85 unit tests
 The end-to-end flow (setup, MFA, scope enforcement, findings, reports, audit,
 event stream) was exercised against a running instance; `docs/VERIFICATION.md`
 records what was checked and what remains untested.
+
+## Third-party tools
+
+RudraX integrates these; it does not bundle or redistribute any of them. You
+install them yourself and their own licences apply.
+
+| Tool | Licence | How RudraX uses it |
+| --- | --- | --- |
+| [Burp Suite](https://portswigger.net/burp) | Proprietary (PortSwigger) | Its own desktop UI, exposed over an authenticated VNC/noVNC workspace |
+| [OWASP ZAP](https://www.zaproxy.org/) | Apache-2.0 | Webswing UI workspace and report import |
+| [Caido](https://caido.io/) | Proprietary | Its own web UI behind the session gate |
+| [Nuclei](https://github.com/projectdiscovery/nuclei) | MIT | Managed runs in a resource-limited container |
+| [Schemathesis](https://github.com/schemathesis/schemathesis) | MIT | Managed schema-conformance runs |
+| [interactsh](https://github.com/projectdiscovery/interactsh) | MIT | Out-of-band (OAST) listener, off by default |
+
+## Contributing
+
+Issues and pull requests are welcome — start with
+[CONTRIBUTING.md](CONTRIBUTING.md). Vulnerabilities in RudraX itself go to the
+private channel in [SECURITY.md](SECURITY.md), not a public issue.
+
+## Licence
+
+Apache-2.0. Copyright 2026 Neelverse Studios Pvt Ltd. See [LICENSE](LICENSE).
+
+## Who builds this
+
+Developed by [Lalit Pandit](https://lalitpandit.in) at
+[Neelverse Studios Pvt Ltd](https://neelverse.org).
+
+Other work from the same team:
+
+- [News Darpan](https://newsdarpan.in) — a fully autonomous newsroom solution.
+- [RudraX Army](https://rudrax.cloud/army) — 349 AI agents, 32 categories,
+  9 tactical squads, one command.

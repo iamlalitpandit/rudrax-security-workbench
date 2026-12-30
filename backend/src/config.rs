@@ -57,7 +57,7 @@ impl ToolPaths {
     fn from_env() -> Self {
         Self {
             docker_bin: env_path("RUDRAX_DOCKER_BIN", "/usr/bin/docker"),
-            burp_bin: env_path("RUDRAX_BURP_BIN", "/home/lalit/BurpSuite/BurpSuite"),
+            burp_bin: env_path("RUDRAX_BURP_BIN", "/opt/BurpSuite/BurpSuite"),
             caido_bin: env_path("RUDRAX_CAIDO_BIN", "/usr/local/bin/caido"),
             novnc_url: env_string("RUDRAX_NOVNC_URL", "http://127.0.0.1:6080"),
             vnc_addr: env_string("RUDRAX_VNC_ADDR", "127.0.0.1:5901"),
@@ -129,7 +129,7 @@ impl Config {
         Self {
             bind: env_string("RUDRAX_BIND", "127.0.0.1:8765"),
             secrets_dir: env_path("RUDRAX_SECRETS_DIR", "/etc/rudrax/secrets"),
-            public_base: env_string("RUDRAX_PUBLIC_BASE", "https://cybernexus.lalitpandit.online"),
+            public_base: env_string("RUDRAX_PUBLIC_BASE", "https://rudrax.example.com"),
             secure_cookies: env_bool("RUDRAX_SECURE_COOKIES", true),
             session_idle_minutes: env_num("RUDRAX_SESSION_IDLE_MIN", 45),
             session_absolute_hours: env_num("RUDRAX_SESSION_ABS_HOURS", 12),

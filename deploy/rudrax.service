@@ -25,8 +25,9 @@ Environment=DOCKER_CONFIG=/var/lib/rudrax/.docker
 # ProtectHome=true masks all of /home, so the Burp launcher under the operator's
 # home is invisible and the Burp workspace reports "not installed". Expose only
 # that one directory, read-only. Everything else under /home stays masked.
-# RUDRAX_BURP_BIN must point inside this path.
-BindReadOnlyPaths=/home/lalit/BurpSuite
+# RUDRAX_BURP_BIN must point inside this path. Change both if Burp lives
+# somewhere else, e.g. BindReadOnlyPaths=/home/you/BurpSuite.
+BindReadOnlyPaths=/opt/BurpSuite
 
 Restart=on-failure
 RestartSec=5s

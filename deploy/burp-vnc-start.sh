@@ -19,7 +19,7 @@ set -eu
 DISPLAY_NUM="${DISPLAY_NUM:-:1}"
 GEOMETRY="${GEOMETRY:-1920x1080}"
 DEPTH="${DEPTH:-24}"
-BURP_BIN="${BURP_BIN:-/home/lalit/BurpSuite/BurpSuite}"
+BURP_BIN="${BURP_BIN:-/opt/BurpSuite/BurpSuite}"
 
 # `vncserver -list` prints the display WITHOUT the leading colon ("1", not
 # ":1"), so compare against the stripped number.
